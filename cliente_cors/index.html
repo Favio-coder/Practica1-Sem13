@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cliente SPA - prueba CORS</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; margin: 24px; background: #f6f8fa; }
+  h1 { font-size: 20px; } code { background: #eee; padding: 2px 5px; }
+  table { border-collapse: collapse; background: #fff; margin-top: 10px; }
+  td, th { border: 1px solid #ccc; padding: 6px 10px; font-size: 14px; text-align: left; }
+  .ok { color: #0a7a2f; font-weight: bold; } .err { color: #b00020; font-weight: bold; }
+  pre { background: #1e1e1e; color: #9cdcfe; padding: 10px; }
+</style>
+</head>
+<body>
+<h1>Cliente SPA en <code id="origen"></code> consumiendo la API en <code>http://127.0.0.1:8000</code></h1>
+<p id="estado">Cargando...</p>
+<h3>Headers de la petición (pestaña Network de DevTools)</h3>
+<pre id="headers"></pre>
+<h3>Tareas activas (GET /api/tareas/?status=activo)</h3>
+<table id="tabla"><tr><th>ID</th><th>Título</th><th>Proyecto</th><th>Status</th><th>Prioridad</th></tr></table>
+<script>
+  document.getElementById('origen').textContent = location.origin;
+  const token = new URLSearchParams(location.search).get('token');
+  fetch('http://127.0.0.1:8000/api/tareas/?status=activo', {
+    headers: token ? { 'Authorization': 'Token ' + token } : {},
+  })
+    .then(async (r) => {
+      const h = ['access-control-allow-origin', 'access-control-allow-credentials', 'content-type', 'vary'];
+      document.getElementById('headers').textContent =
+        h.map((k) => `${k}: ${r.headers.get(k)}`).join('\n');
+      const data = await r.json();
+      document.getElementById('estado').innerHTML =
+        `<span class="ok">HTTP ${r.status} - petición cross-origin permitida por CORS</span> (${data.count} resultados)`;
+      const tabla = document.getElementById('tabla');
+      data.results.forEach((t) => {
+        tabla.insertAdjacentHTML('beforeend',
+          `<tr><td>${t.id}</td><td>${t.titulo}</td><td>${t.proyecto_nombre}</td><td>${t.status}</td><td>${t.prioridad}</td></tr>`);
+      });
+    })
+    .catch((e) => {
+      document.getElementById('estado').innerHTML = `<span class="err">Bloqueado por CORS: ${e}</span>`;
+    });
+</script>
+</body>
+</html>
