@@ -47,6 +47,14 @@ class TareaSerializer(serializers.HyperlinkedModelSerializer):
 
     # Validación a nivel de objeto (varios campos a la vez)
     def validate(self, attrs):
+        # Evita que un usuario autenticado agregue tareas a proyectos ajenos.
+        proyecto = attrs.get('proyecto', getattr(self.instance, 'proyecto', None))
+        request = self.context.get('request')
+        if proyecto and request and request.user.is_authenticated:
+            if proyecto.responsable_id != request.user.id and not request.user.is_staff:
+                raise serializers.ValidationError({
+                    'proyecto': 'Solo el responsable del proyecto puede crear o modificar sus tareas.'
+                })
         fecha = attrs.get('fecha_limite', getattr(self.instance, 'fecha_limite', None))
         status = attrs.get('status', getattr(self.instance, 'status', Tarea.Estado.PENDIENTE))
         if fecha and fecha < date.today() and status != Tarea.Estado.COMPLETADO:

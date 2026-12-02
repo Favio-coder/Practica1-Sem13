@@ -67,6 +67,7 @@ class TareaViewSet(viewsets.ModelViewSet):
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = User.objects.all().order_by('id')
     serializer_class = UserSerializer
+    permission_classes = [permissions.IsAuthenticated]
     search_fields = ['username']
 
 
